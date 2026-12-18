@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#F8FAFC"/>
+  <g transform="translate(8, 6)">
+    <!-- Top Diamond Crown -->
+    <polygon points="24,2 40,14 24,20" fill="#0095D9"/>
+    <polygon points="24,2 8,14 24,20" fill="#9BD2E9"/>
+    <!-- Upper Hourglass Facets -->
+    <polygon points="8,14 24,20 24,26" fill="#256BB2"/>
+    <polygon points="40,14 24,20 24,26" fill="#184285"/>
+    <!-- Lower Hourglass Facets -->
+    <polygon points="24,26 8,38 24,32" fill="#184285"/>
+    <polygon points="24,26 40,38 24,32" fill="#0095D9"/>
+    <!-- Bottom Diamond Base -->
+    <polygon points="8,38 24,32 24,50" fill="#256BB2"/>
+    <polygon points="40,38 24,32 24,50" fill="#9BD2E9"/>
+    <!-- Facet Seam Lines -->
+    <polyline points="24,2 40,14 24,26 40,38 24,50 8,38 24,26 8,14 24,2" stroke="#F8FAFC" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+</svg>

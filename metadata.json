@@ -1,0 +1,8 @@
+{
+  "name": "PitchPerfect-Cricket-Engine-v03",
+  "description": "Event-sourced cricket scoring engine supporting rule logic, infinite undo, and real-time match statistics for T20 and ODI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+:root {
+  --brand-primary: #184285;
+  --brand-accent: #0095D9;
+  --brand-secondary: #256BB2;
+  --brand-slate: #3B5563;
+  --brand-ice: #9BD2E9;
+  --surface-base: #FFFFFF;
+  --surface-card: #FFFFFF;
+  --surface-section: #F4F6F9;
+  --surface-header: #ECEFF3;
+  --border-subtle: #E2E8F0;
+  --text-primary: #1E293B;
+  --text-secondary: #475569;
+  --card-border: #E2E8F0;
+
+  /* Protected Semantic Match Colors */
+  --match-wicket: #E14B5A;
+  --match-extra: #475569;
+  --match-boundary: #10B981;
+}
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-brand-primary: #184285;
+  --color-brand-accent: #0095D9;
+  --color-brand-secondary: #256BB2;
+  --color-brand-slate: #3B5563;
+  --color-brand-ice: #9BD2E9;
+  --color-surface-base: #FFFFFF;
+  --color-surface-card: #FFFFFF;
+  --color-emerald-accent: #10B981;
+  --color-amber-accent: #F59E0B;
+  --color-crimson-accent: #E14B5A;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--surface-base);
+    color: var(--text-primary);
+    overscroll-behavior-y: contain;
+    overscroll-behavior-x: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  [role="button"],
+  summary {
+    touch-action: manipulation;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--brand-accent);
+    outline-offset: 2px;
+  }
+}
+
+.broadcast-canvas {
+  background-color: #F4F6F9;
+  color: #1E293B;
+}
+
+.broadcast-card,
+.scoresheet-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.tactile-key {
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Clean light scrollbar aligned to Sahir Associates slate */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}

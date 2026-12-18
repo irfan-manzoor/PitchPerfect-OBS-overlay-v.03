@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#184285" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="Sahir Cricket" />
+    <title>Sahir Associates · OverLog Cricket Scoring &amp; Tournament Engine</title>
+    <meta
+      name="description"
+      content="Sahir Associates event-sourced cricket scoring console, Quick Match setup, tournament manager, and broadcast scorecard exports."
+    />
+    <meta property="og:title" content="Sahir Associates · OverLog Cricket Scoring" />
+    <meta
+      property="og:description"
+      content="Event-sourced cricket scoring console, Quick Match setup, tournament standings, and branded exports."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="alternate icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#FFFFFF] text-[#1E293B] antialiased selection:bg-[#0095D9]/20 selection:text-[#184285]">
+    <div id="root">
+      <script>
+        if (window.location.search.indexOf('view=obs-overlay') !== -1) {
+          document.documentElement.style.background = 'transparent';
+          document.body.style.background = 'transparent';
+          document.body.style.overflow = 'hidden';
+        }
+      </script>
+      <div id="sahir-boot-splash" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#FFFFFF;color:#1E293B;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">
+        <div style="background:#F8FAFC;padding:10px 18px;border-radius:10px;display:inline-flex;align-items:center;gap:10px;border:1px solid #E2E8F0;box-shadow:0 1px 3px rgba(15,23,42,0.06);">
+          <svg width="28" height="30" viewBox="0 0 48 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <polygon points="24,2 42,14 24,20" fill="#256BB2" />
+            <polygon points="24,2 6,14 24,20" fill="#184285" />
+            <polygon points="6,14 24,20 24,26" fill="#256BB2" />
+            <polygon points="42,14 24,20 24,26" fill="#9BD2E9" />
+            <polygon points="24,26 6,38 24,32" fill="#0095D9" />
+            <polygon points="24,26 42,38 24,32" fill="#9BD2E9" />
+            <polygon points="6,38 24,32 24,50" fill="#256BB2" />
+            <polygon points="42,38 24,32 24,50" fill="#184285" />
+          </svg>
+          <span style="font-weight:700;font-size:14px;letter-spacing:0.12em;color:#3B5563;">SAHIR ASSOCIATES</span>
+        </div>
+      </div>
+      <script>
+        if (window.location.search.indexOf('view=obs-overlay') !== -1) {
+          var el = document.getElementById('sahir-boot-splash');
+          if (el) el.style.display = 'none';
+        }
+      </script>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
