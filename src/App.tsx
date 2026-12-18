@@ -401,20 +401,30 @@ export default function App() {
     [history.present]
   );
 
+  const activeBroadcastRoom =
+    broadcastSyncConfig.room.trim() ||
+    history.present.config.matchId ||
+    'live';
+
   const buildCurrentBroadcastPayload = (
-    stinger: BroadcastStingerEvent | null = null
+    stinger: BroadcastStingerEvent | null = null,
+    forceDemo = false
   ): BroadcastPayload => {
-    if (broadcastDemoActive) {
-      return buildDemoBroadcastPayload(
+    if (broadcastDemoActive || forceDemo) {
+      const demo = buildDemoBroadcastPayload(
         brandSettings,
         broadcastSyncConfig.graphicMode,
         broadcastSyncConfig.graphTab,
         stinger
       );
+      return {
+        ...demo,
+        channelId: activeBroadcastRoom,
+      };
     }
     return {
       version: 1,
-      channelId: history.present.config.matchId || 'live',
+      channelId: activeBroadcastRoom,
       sentAt: new Date().toISOString(),
       isDemo: false,
       graphicMode: broadcastSyncConfig.graphicMode,
@@ -432,12 +442,13 @@ export default function App() {
   };
 
   const dispatchBroadcastPayload = (payload: BroadcastPayload) => {
+    const room = activeBroadcastRoom;
     saveBroadcastSnapshotLocal(payload);
-    postToBroadcastChannel(payload);
+    postToBroadcastChannel(payload, room);
     const ws = broadcastWsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
       try {
-        ws.send(JSON.stringify({ type: 'broadcast:state', payload }));
+        ws.send(JSON.stringify({ type: 'state', room, payload }));
       } catch {
         // Ignore transient WebSocket send failure
       }
@@ -474,6 +485,7 @@ export default function App() {
       ws.onopen = () => {
         if (stopped) return;
         setBroadcastWsStatus('connected');
+        ws?.send(JSON.stringify({ type: 'hello', room: activeBroadcastRoom }));
         dispatchBroadcastPayload(buildCurrentBroadcastPayload(null));
       };
 
@@ -514,7 +526,7 @@ export default function App() {
       broadcastWsRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isObsOverlayMode, broadcastSyncConfig.wsEnabled, broadcastSyncConfig.wsUrl]);
+  }, [isObsOverlayMode, broadcastSyncConfig.wsEnabled, broadcastSyncConfig.wsUrl, activeBroadcastRoom]);
 
   // Auto-push state updates and trigger boundary/wicket stingers on live deliveries
   useEffect(() => {
@@ -545,6 +557,7 @@ export default function App() {
     history.present,
     brandSettings,
     broadcastDemoActive,
+    activeBroadcastRoom,
     broadcastSyncConfig.autoPush,
     broadcastSyncConfig.autoStingers,
     broadcastSyncConfig.graphicMode,
@@ -1374,6 +1387,20 @@ export default function App() {
           onPushNow={() =>
             dispatchBroadcastPayload(buildCurrentBroadcastPayload(null))
           }
+          onSendTestUpdate={() => {
+            const hasLiveEvents = history.present.events.length > 0;
+            const testPayload = buildCurrentBroadcastPayload(
+              {
+                id: `stg_test_update_${Date.now()}`,
+                type: 'FOUR',
+                title: 'SYNC TEST',
+                subtitle: `Live feed connected to room "${activeBroadcastRoom}"`,
+                triggeredAt: new Date().toISOString(),
+              },
+              !hasLiveEvents
+            );
+            dispatchBroadcastPayload(testPayload);
+          }}
           onToggleDemo={() => setBroadcastDemoActive((v) => !v)}
           onTriggerTestStinger={handleTriggerTestStinger}
           onImportBroadcastPayload={(imported) => {

@@ -44,6 +44,7 @@ export const BROADCAST_SETTINGS_KEY = 'overlog_obs_sync_settings_v1';
 
 export interface BroadcastSyncConfig {
   wsUrl: string;
+  room: string;
   wsEnabled: boolean;
   autoPush: boolean;
   autoStingers: boolean;
@@ -52,22 +53,24 @@ export interface BroadcastSyncConfig {
   scorecardInnings: number;
 }
 
-export function buildDefaultRelayUrl(channelId = 'live'): string {
+export function buildDefaultRelayUrl(room = 'live'): string {
   if (typeof window === 'undefined') {
-    return `ws://localhost:3000/ws/broadcast?channel=${encodeURIComponent(channelId)}`;
+    return `ws://localhost:3000/ws/broadcast?room=${encodeURIComponent(room)}`;
   }
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const safeChannel = channelId.trim() || 'live';
-  return `${proto}//${window.location.host}/ws/broadcast?channel=${encodeURIComponent(safeChannel)}`;
+  const safeRoom = room.trim() || 'live';
+  return `${proto}//${window.location.host}/ws/broadcast?room=${encodeURIComponent(safeRoom)}`;
 }
 
-export function loadBroadcastSyncConfig(channelId = 'live'): BroadcastSyncConfig {
-  const defaultWs = buildDefaultRelayUrl(channelId);
+export function loadBroadcastSyncConfig(defaultRoom = 'live'): BroadcastSyncConfig {
+  const cleanDefaultRoom = defaultRoom.trim() || 'live';
+  const defaultWs = buildDefaultRelayUrl(cleanDefaultRoom);
   try {
     const raw = window.localStorage.getItem(BROADCAST_SETTINGS_KEY);
     if (!raw) {
       return {
         wsUrl: defaultWs,
+        room: cleanDefaultRoom,
         wsEnabled: false,
         autoPush: true,
         autoStingers: true,
@@ -79,6 +82,7 @@ export function loadBroadcastSyncConfig(channelId = 'live'): BroadcastSyncConfig
     const parsed = JSON.parse(raw) as Partial<BroadcastSyncConfig>;
     return {
       wsUrl: typeof parsed.wsUrl === 'string' && parsed.wsUrl.trim() ? parsed.wsUrl.trim() : defaultWs,
+      room: typeof parsed.room === 'string' && parsed.room.trim() ? parsed.room.trim() : cleanDefaultRoom,
       wsEnabled: Boolean(parsed.wsEnabled),
       autoPush: parsed.autoPush !== false,
       autoStingers: parsed.autoStingers !== false,
@@ -100,6 +104,7 @@ export function loadBroadcastSyncConfig(channelId = 'live'): BroadcastSyncConfig
   } catch {
     return {
       wsUrl: defaultWs,
+      room: cleanDefaultRoom,
       wsEnabled: false,
       autoPush: true,
       autoStingers: true,
@@ -119,7 +124,8 @@ export function saveBroadcastSyncConfig(cfg: BroadcastSyncConfig): void {
 }
 
 export function buildObsOverlayUrl(opts: {
-  matchId: string;
+  matchId?: string;
+  room: string;
   mode: ObsGraphicMode;
   graphTab?: ObsGraphTab;
   innings?: number;
@@ -133,6 +139,7 @@ export function buildObsOverlayUrl(opts: {
       : '/';
   const params = new URLSearchParams();
   params.set('view', 'obs-overlay');
+  if (opts.room.trim()) params.set('room', opts.room.trim());
   if (opts.matchId) params.set('matchId', opts.matchId);
   params.set('mode', opts.mode);
   if (opts.graphTab && opts.graphTab !== 'worm') {
@@ -172,11 +179,15 @@ export function loadBroadcastSnapshotLocal(): BroadcastPayload | null {
   return null;
 }
 
-export function postToBroadcastChannel(payload: BroadcastPayload): void {
+export function postToBroadcastChannel(payload: BroadcastPayload, room?: string): void {
   if (typeof BroadcastChannel === 'undefined') return;
   try {
     const ch = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
-    ch.postMessage({ type: 'broadcast:state', payload });
+    ch.postMessage({
+      type: 'state',
+      room: (room || payload.channelId || 'live').trim(),
+      payload,
+    });
     ch.close();
   } catch {
     // Ignore channel errors

@@ -24,6 +24,7 @@ import {
   computeBroadcastMatchState,
   detectStingerFromNewEvent,
   loadBroadcastSnapshotLocal,
+  loadBroadcastSyncConfig,
   ObsGraphicMode,
   ObsGraphTab,
   parseBroadcastJsonInput,
@@ -33,6 +34,7 @@ import { DEFAULT_BRAND_SETTINGS } from '../services/brandSettings';
 import { SahirEmblem } from './SahirBrand';
 
 interface ObsOverlayQueryParams {
+  room: string | null;
   matchId: string | null;
   mode: ObsGraphicMode | null;
   graph: ObsGraphTab | null;
@@ -43,7 +45,7 @@ interface ObsOverlayQueryParams {
 
 function readObsQueryParams(): ObsOverlayQueryParams {
   if (typeof window === 'undefined') {
-    return { matchId: null, mode: null, graph: null, innings: null, ws: null, demo: false };
+    return { room: null, matchId: null, mode: null, graph: null, innings: null, ws: null, demo: false };
   }
   const params = new URLSearchParams(window.location.search);
   const rawMode = params.get('mode');
@@ -65,6 +67,7 @@ function readObsQueryParams(): ObsOverlayQueryParams {
   const innings = Number.isFinite(rawInn) && rawInn >= 1 ? rawInn : null;
 
   return {
+    room: params.get('room'),
     matchId: params.get('matchId'),
     mode,
     graph,
@@ -111,6 +114,20 @@ export const ObsBroadcastOverlay: React.FC<ObsBroadcastOverlayProps> = ({
   fallbackPayload = null,
 }) => {
   const query = useMemo(() => readObsQueryParams(), []);
+  const savedSyncSettings = useMemo(
+    () => loadBroadcastSyncConfig(query.matchId || 'live'),
+    [query.matchId]
+  );
+  const effectiveRoom =
+    query.room?.trim() ||
+    query.matchId?.trim() ||
+    savedSyncSettings.room ||
+    'live';
+  const effectiveWsUrl =
+    query.ws?.trim() ||
+    savedSyncSettings.wsUrl?.trim() ||
+    buildDefaultRelayUrl(effectiveRoom);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [payload, setPayload] = useState<BroadcastPayload | null>(() => {
@@ -122,7 +139,11 @@ export const ObsBroadcastOverlay: React.FC<ObsBroadcastOverlayProps> = ({
       );
     }
     const local = loadBroadcastSnapshotLocal();
-    if (local && (!query.matchId || local.config.matchId === query.matchId || local.channelId === query.matchId)) {
+    if (
+      local &&
+      (!query.room || local.channelId === effectiveRoom || local.isDemo) &&
+      (!query.matchId || query.room || local.config.matchId === query.matchId || local.channelId === query.matchId)
+    ) {
       return local;
     }
     if (fallbackPayload) return fallbackPayload;
@@ -179,9 +200,13 @@ export const ObsBroadcastOverlay: React.FC<ObsBroadcastOverlayProps> = ({
     };
   }, []);
 
-  const applyIncomingPayload = (incoming: BroadcastPayload) => {
-    // If URL pins a matchId, ignore unrelated matches unless demo
+  const applyIncomingPayload = (incoming: BroadcastPayload, incomingRoom?: string) => {
+    const resolvedRoom = incomingRoom?.trim() || incoming.channelId?.trim();
+    if (query.room && resolvedRoom && resolvedRoom !== effectiveRoom && !incoming.isDemo) {
+      return;
+    }
     if (
+      !query.room &&
       query.matchId &&
       !incoming.isDemo &&
       incoming.config.matchId !== query.matchId &&
@@ -225,15 +250,22 @@ export const ObsBroadcastOverlay: React.FC<ObsBroadcastOverlayProps> = ({
     }
   };
 
-  // Subscribe to BroadcastChannel + localStorage updates (zero-latency local/same-browser sync)
+  // Subscribe to BroadcastChannel + localStorage updates (secondary same-origin fallback)
   useEffect(() => {
     let channel: BroadcastChannel | null = null;
     if (typeof BroadcastChannel !== 'undefined') {
       channel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
       channel.onmessage = (ev) => {
-        const data = ev.data as { type?: string; payload?: BroadcastPayload };
-        if (data?.type === 'broadcast:state' && data.payload) {
-          applyIncomingPayload(data.payload);
+        const data = ev.data as {
+          type?: string;
+          room?: string;
+          payload?: BroadcastPayload;
+        };
+        if (
+          (data?.type === 'state' || data?.type === 'broadcast:state') &&
+          data.payload
+        ) {
+          applyIncomingPayload(data.payload, data.room);
         }
       };
     }
@@ -241,7 +273,7 @@ export const ObsBroadcastOverlay: React.FC<ObsBroadcastOverlayProps> = ({
     const onStorage = (ev: StorageEvent) => {
       if (ev.key === BROADCAST_STORAGE_KEY && ev.newValue) {
         const parsed = parseBroadcastJsonInput(ev.newValue);
-        if (parsed) applyIncomingPayload(parsed);
+        if (parsed) applyIncomingPayload(parsed, parsed.channelId);
       }
     };
     window.addEventListener('storage', onStorage);
@@ -251,13 +283,11 @@ export const ObsBroadcastOverlay: React.FC<ObsBroadcastOverlayProps> = ({
       window.removeEventListener('storage', onStorage);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query.matchId]);
+  }, [effectiveRoom, query.matchId, query.room]);
 
-  // Connect to WebSocket relay when ?ws=... is provided (or fallback to built-in relay on same origin)
+  // Connect to WebSocket relay (using ?ws= and ?room= or saved Broadcast Sync settings) with automatic reconnect
   useEffect(() => {
-    const targetWsUrl =
-      query.ws?.trim() ||
-      buildDefaultRelayUrl(query.matchId || payload?.channelId || 'live');
+    if (!effectiveWsUrl) return;
 
     let ws: WebSocket | null = null;
     let reconnectTimer: number | null = null;
@@ -268,9 +298,13 @@ export const ObsBroadcastOverlay: React.FC<ObsBroadcastOverlayProps> = ({
       if (stopped) return;
       try {
         setWsStatus('connecting');
-        ws = new WebSocket(targetWsUrl);
+        ws = new WebSocket(effectiveWsUrl);
       } catch {
         setWsStatus('error');
+        reconnectTimer = window.setTimeout(() => {
+          retryMs = Math.min(10000, Math.round(retryMs * 1.4));
+          connect();
+        }, retryMs);
         return;
       }
 
@@ -278,7 +312,7 @@ export const ObsBroadcastOverlay: React.FC<ObsBroadcastOverlayProps> = ({
         if (stopped) return;
         retryMs = 1500;
         setWsStatus('connected');
-        ws?.send(JSON.stringify({ type: 'broadcast:request_sync' }));
+        ws?.send(JSON.stringify({ type: 'hello', room: effectiveRoom }));
       };
 
       ws.onmessage = (ev) => {
@@ -286,13 +320,24 @@ export const ObsBroadcastOverlay: React.FC<ObsBroadcastOverlayProps> = ({
         try {
           const parsed = JSON.parse(ev.data) as {
             type?: string;
+            room?: string;
             payload?: BroadcastPayload;
           };
-          if (parsed?.type === 'broadcast:state' && parsed.payload) {
-            applyIncomingPayload(parsed.payload);
+          if (
+            (parsed?.type === 'state' || parsed?.type === 'broadcast:state') &&
+            parsed.payload
+          ) {
+            if (
+              parsed.room &&
+              parsed.room.trim() &&
+              parsed.room.trim() !== effectiveRoom
+            ) {
+              return;
+            }
+            applyIncomingPayload(parsed.payload, parsed.room);
           } else {
             const direct = parseBroadcastJsonInput(ev.data);
-            if (direct) applyIncomingPayload(direct);
+            if (direct) applyIncomingPayload(direct, direct.channelId);
           }
         } catch {
           // Ignore non-JSON frames
@@ -325,7 +370,7 @@ export const ObsBroadcastOverlay: React.FC<ObsBroadcastOverlayProps> = ({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query.ws, query.matchId]);
+  }, [effectiveWsUrl, effectiveRoom]);
 
   // Effective display payload (fallback to empty starter match if nothing pushed yet)
   const effectivePayload: BroadcastPayload = useMemo(() => {

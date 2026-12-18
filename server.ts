@@ -436,55 +436,107 @@ async function startServer() {
       (socket as { setNoDelay: (noDelay?: boolean) => void }).setNoDelay(true);
     }
 
-    const channel = (parsedUrl.searchParams.get('channel') || 'live').slice(0, 80);
-    const client: BroadcastClient = { socket, channel };
-    let room = broadcastRooms.get(channel);
+    const initialRoom = (
+      parsedUrl.searchParams.get('room') ||
+      parsedUrl.searchParams.get('channel') ||
+      'live'
+    ).slice(0, 80);
+    const client: BroadcastClient = { socket, channel: initialRoom };
+
+    const joinRoom = (nextRoomRaw: string) => {
+      const nextRoom = (nextRoomRaw || 'live').trim().slice(0, 80) || 'live';
+      if (client.channel === nextRoom && broadcastRooms.get(nextRoom)?.has(client)) {
+        return;
+      }
+      const oldRoom = broadcastRooms.get(client.channel);
+      if (oldRoom) {
+        oldRoom.delete(client);
+        if (oldRoom.size === 0) {
+          broadcastRooms.delete(client.channel);
+        } else {
+          broadcastRoomStatus(client.channel);
+        }
+      }
+      client.channel = nextRoom;
+      let targetRoom = broadcastRooms.get(nextRoom);
+      if (!targetRoom) {
+        targetRoom = new Set();
+        broadcastRooms.set(nextRoom, targetRoom);
+      }
+      targetRoom.add(client);
+    };
+
+    let room = broadcastRooms.get(initialRoom);
     if (!room) {
       room = new Set();
-      broadcastRooms.set(channel, room);
+      broadcastRooms.set(initialRoom, room);
     }
     room.add(client);
 
-    // Immediately send latest cached state in this room to the newly connected OBS client
-    const cached = latestBroadcastByChannel.get(channel);
+    // Immediately send latest cached state in initial room if present
+    const cached = latestBroadcastByChannel.get(initialRoom);
     if (cached) {
       sendWsText(socket, cached);
     }
-    broadcastRoomStatus(channel);
+    broadcastRoomStatus(initialRoom);
 
     let buffer: Buffer = head && head.length > 0 ? Buffer.from(head) : Buffer.alloc(0);
     let fragmentedChunks: Buffer[] = [];
     let fragmentedOpcode = 0;
 
     const cleanup = () => {
-      const targetRoom = broadcastRooms.get(channel);
+      const targetRoom = broadcastRooms.get(client.channel);
       if (targetRoom) {
         targetRoom.delete(client);
         if (targetRoom.size === 0) {
-          broadcastRooms.delete(channel);
+          broadcastRooms.delete(client.channel);
         } else {
-          broadcastRoomStatus(channel);
+          broadcastRoomStatus(client.channel);
         }
       }
     };
 
     const handleIncomingMessage = (text: string) => {
+      let targetRoom = client.channel;
       try {
         const parsed = JSON.parse(text) as {
           type?: string;
+          room?: string;
           payload?: unknown;
         };
         if (parsed?.type === 'broadcast:ping') {
           sendWsText(socket, JSON.stringify({ type: 'broadcast:pong' }));
           return;
         }
+        if (parsed?.type === 'hello') {
+          if (typeof parsed.room === 'string' && parsed.room.trim()) {
+            joinRoom(parsed.room);
+          }
+          const snapshot = latestBroadcastByChannel.get(client.channel);
+          if (snapshot) {
+            sendWsText(socket, snapshot);
+          }
+          broadcastRoomStatus(client.channel);
+          return;
+        }
         if (parsed?.type === 'broadcast:request_sync') {
-          const snapshot = latestBroadcastByChannel.get(channel);
+          const reqRoom =
+            typeof parsed.room === 'string' && parsed.room.trim()
+              ? parsed.room.trim().slice(0, 80)
+              : client.channel;
+          const snapshot = latestBroadcastByChannel.get(reqRoom);
           if (snapshot) sendWsText(socket, snapshot);
           return;
         }
-        if (parsed?.type === 'broadcast:state' && parsed.payload) {
-          latestBroadcastByChannel.set(channel, text);
+        if (
+          (parsed?.type === 'state' || parsed?.type === 'broadcast:state') &&
+          parsed.payload
+        ) {
+          if (typeof parsed.room === 'string' && parsed.room.trim()) {
+            targetRoom = parsed.room.trim().slice(0, 80);
+            joinRoom(targetRoom);
+          }
+          latestBroadcastByChannel.set(targetRoom, text);
         } else if (
           parsed &&
           typeof parsed === 'object' &&
@@ -492,11 +544,12 @@ async function startServer() {
           'events' in parsed
         ) {
           const wrapped = JSON.stringify({
-            type: 'broadcast:state',
+            type: 'state',
+            room: targetRoom,
             payload: parsed,
           });
-          latestBroadcastByChannel.set(channel, wrapped);
-          const peers = broadcastRooms.get(channel);
+          latestBroadcastByChannel.set(targetRoom, wrapped);
+          const peers = broadcastRooms.get(targetRoom);
           peers?.forEach((peer) => {
             if (peer !== client) sendWsText(peer.socket, wrapped);
           });
@@ -506,7 +559,7 @@ async function startServer() {
         // Relay raw JSON text to peers even if unstructured
       }
 
-      const peers = broadcastRooms.get(channel);
+      const peers = broadcastRooms.get(targetRoom);
       peers?.forEach((peer) => {
         if (peer !== client) {
           sendWsText(peer.socket, text);

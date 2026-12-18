@@ -41,6 +41,7 @@ interface BroadcastSyncModalProps {
   currentPayload: BroadcastPayload;
   onUpdateSyncConfig: (patch: Partial<BroadcastSyncConfig>) => void;
   onPushNow: () => void;
+  onSendTestUpdate: () => void;
   onToggleDemo: () => void;
   onTriggerTestStinger: (type: 'FOUR' | 'SIX' | 'WICKET') => void;
   onImportBroadcastPayload: (payload: BroadcastPayload) => void;
@@ -57,6 +58,7 @@ export const BroadcastSyncModal: React.FC<BroadcastSyncModalProps> = ({
   currentPayload,
   onUpdateSyncConfig,
   onPushNow,
+  onSendTestUpdate,
   onToggleDemo,
   onTriggerTestStinger,
   onImportBroadcastPayload,
@@ -69,8 +71,10 @@ export const BroadcastSyncModal: React.FC<BroadcastSyncModalProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const channelId = match.config.matchId || 'live';
+  const activeRoom = syncConfig.room.trim() || channelId || 'live';
 
   const obsUrl = buildObsOverlayUrl({
+    room: activeRoom,
     matchId: demoActive ? 'obs_demo_match' : channelId,
     mode: syncConfig.graphicMode,
     graphTab: syncConfig.graphTab,
@@ -377,10 +381,10 @@ export const BroadcastSyncModal: React.FC<BroadcastSyncModalProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="font-display text-sm font-bold text-[#1E293B]">
-                  3. Live Connection (WebSocket Relay &amp; Local Sync)
+                  3. Live WebSocket Relay &amp; Local Sync
                 </h3>
                 <p className="text-[11px] text-[#64748B]">
-                  Same-browser tabs sync automatically via BroadcastChannel. Enable the free WebSocket relay to push to OBS Studio.
+                  Pushes <code className="font-mono text-[10px]">{'{ type: "state", room, payload }'}</code> on every ball, edit, undo, or layout change, with BroadcastChannel &amp; storage fallback.
                 </p>
               </div>
               <span
@@ -389,13 +393,13 @@ export const BroadcastSyncModal: React.FC<BroadcastSyncModalProps> = ({
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     : wsStatus === 'connecting'
                       ? 'bg-amber-50 text-amber-700 border-amber-200'
-                      : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]'
+                      : 'bg-rose-50 text-rose-700 border-rose-200'
                 }`}
               >
                 {wsStatus === 'connected' ? (
                   <>
                     <Wifi className="w-3.5 h-3.5" />
-                    Relay Connected{wsPeers > 1 ? ` · ${wsPeers} clients` : ''}
+                    Connected{wsPeers > 1 ? ` · ${wsPeers} clients` : ''}
                   </>
                 ) : wsStatus === 'connecting' ? (
                   <>
@@ -405,37 +409,58 @@ export const BroadcastSyncModal: React.FC<BroadcastSyncModalProps> = ({
                 ) : (
                   <>
                     <WifiOff className="w-3.5 h-3.5" />
-                    Local BroadcastChannel Only
+                    Disconnected
                   </>
                 )}
               </span>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <input
-                type="text"
-                value={syncConfig.wsUrl}
-                onChange={(e) => onUpdateSyncConfig({ wsUrl: e.target.value })}
-                placeholder="ws://localhost:3000/ws/broadcast?channel=live"
-                aria-label="WebSocket relay URL"
-                className="flex-1 min-w-0 h-10 px-3 rounded-lg bg-white border border-[#CBD5E1] font-mono text-xs text-[#1E293B]"
-              />
-              <div className="flex items-center gap-2 shrink-0">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <div className="sm:col-span-8 flex flex-col gap-1">
+                <label className="text-[11px] font-semibold text-[#475569]">
+                  WebSocket Relay URL (<span className="font-mono">ws://</span> or <span className="font-mono">wss://</span>)
+                </label>
+                <input
+                  type="text"
+                  value={syncConfig.wsUrl}
+                  onChange={(e) => onUpdateSyncConfig({ wsUrl: e.target.value })}
+                  placeholder="ws://localhost:3000/ws/broadcast?room=live"
+                  aria-label="WebSocket relay URL"
+                  className="w-full h-10 px-3 rounded-lg bg-white border border-[#CBD5E1] font-mono text-xs text-[#1E293B]"
+                />
+              </div>
+              <div className="sm:col-span-4 flex flex-col gap-1">
+                <label className="text-[11px] font-semibold text-[#475569]">
+                  Room ID
+                </label>
+                <input
+                  type="text"
+                  value={syncConfig.room}
+                  onChange={(e) => onUpdateSyncConfig({ room: e.target.value })}
+                  placeholder="live"
+                  aria-label="Broadcast Room ID"
+                  className="w-full h-10 px-3 rounded-lg bg-white border border-[#CBD5E1] font-mono text-xs text-[#1E293B]"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() =>
-                    onUpdateSyncConfig({ wsUrl: buildDefaultRelayUrl(channelId) })
+                    onUpdateSyncConfig({ wsUrl: buildDefaultRelayUrl(activeRoom) })
                   }
-                  className="min-h-[40px] px-3 py-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-[#ECEFF3] text-xs font-semibold text-[#475569] cursor-pointer"
+                  className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-[#ECEFF3] text-xs font-semibold text-[#475569] cursor-pointer"
                 >
-                  Use Built-in
+                  Use Built-in Relay
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     onUpdateSyncConfig({ wsEnabled: !syncConfig.wsEnabled })
                   }
-                  className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
                     syncConfig.wsEnabled
                       ? 'bg-[#E14B5A] hover:bg-[#DC2626] text-white'
                       : 'bg-[#0095D9] hover:bg-[#0284C7] text-white'
@@ -445,9 +470,35 @@ export const BroadcastSyncModal: React.FC<BroadcastSyncModalProps> = ({
                   {syncConfig.wsEnabled ? 'Disconnect' : 'Connect Relay'}
                 </button>
               </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSendTestUpdate();
+                    setFeedback(
+                      `Test state update sent to room "${activeRoom}" (${
+                        wsStatus === 'connected' ? 'WebSocket + Local' : 'Local BroadcastChannel'
+                      }).`
+                    );
+                  }}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-[#184285] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5 text-[#0095D9]" />
+                  Send Test Update
+                </button>
+                <button
+                  type="button"
+                  onClick={onPushNow}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#184285] hover:bg-[#256BB2] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Push State Now
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E2E8F0]">
               <div className="flex flex-wrap items-center gap-4">
                 <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1E293B] cursor-pointer">
                   <input
@@ -473,26 +524,17 @@ export const BroadcastSyncModal: React.FC<BroadcastSyncModalProps> = ({
                 </label>
               </div>
 
-              <button
-                type="button"
-                onClick={onPushNow}
-                className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#184285] hover:bg-[#256BB2] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Push State Now
-              </button>
-            </div>
-
-            {lastPushedAt && (
-              <div className="text-[11px] font-mono tabular-nums text-[#64748B]">
-                Last pushed:{' '}
-                {new Date(lastPushedAt).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  second: '2-digit',
-                })}
+              <div className="text-[11px] font-mono tabular-nums text-[#475569]">
+                <span className="font-semibold text-[#1E293B]">Last Sent:</span>{' '}
+                {lastPushedAt
+                  ? new Date(lastPushedAt).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      second: '2-digit',
+                    })
+                  : 'Not sent yet'}
               </div>
-            )}
+            </div>
           </section>
 
           {/* Section 4: Zero-Internet JSON Fallback */}
