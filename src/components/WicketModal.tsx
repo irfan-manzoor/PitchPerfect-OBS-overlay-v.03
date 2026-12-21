@@ -484,10 +484,10 @@ export const WicketModal: React.FC<WicketModalProps> = ({
         </header>
 
         {/* Daylight Scoresheet Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto modal-scroll p-3.5 sm:p-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] flex flex-col gap-3.5">
+        <div className="flex-1 min-h-0 overflow-y-auto modal-scroll touch-pan-y p-3.5 sm:p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col gap-3.5">
           {/* Free Hit Alert Banner */}
           {inn.isFreeHit && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-300 flex items-start gap-2.5 text-xs text-amber-900">
+            <div className="shrink-0 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-300 flex items-start gap-2.5 text-xs text-amber-900">
               <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
                 <span className="font-bold">Free Hit Protection Active:</span>{' '}
@@ -497,7 +497,7 @@ export const WicketModal: React.FC<WicketModalProps> = ({
           )}
 
           {/* Live Dismissal Preview Strip */}
-          <div className="bg-white border border-[#E2E8F0] rounded-xl px-4 py-2.5 flex items-center justify-between gap-3">
+          <div className="shrink-0 bg-white border border-[#E2E8F0] rounded-xl px-4 py-2.5 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                 Scorecard Entry Preview
@@ -526,7 +526,7 @@ export const WicketModal: React.FC<WicketModalProps> = ({
           </div>
 
           {/* Section 1: Dismissal Type Selector (All 10 Types) */}
-          <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+          <section className="shrink-0 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
             <div className="px-4 py-2.5 bg-[#ECEFF3] border-b border-[#E2E8F0] flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569]">
                 Dismissal Type
@@ -594,7 +594,7 @@ export const WicketModal: React.FC<WicketModalProps> = ({
           </section>
 
           {/* Section 2: Dynamic Context Fields */}
-          <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden divide-y divide-[#E2E8F0]">
+          <section className="shrink-0 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden divide-y divide-[#E2E8F0]">
             <div className="px-4 py-2.5 bg-[#ECEFF3] flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569]">
                 Dismissal Context
@@ -718,7 +718,7 @@ export const WicketModal: React.FC<WicketModalProps> = ({
             {/* Fielder / Wicketkeeper Row (ONLY for Caught, Run Out, Stumped) */}
             {showsFielderRow && (
               <div className="px-4 py-3 flex flex-col gap-2.5">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <div>
                     <div className="text-xs font-semibold text-[#1E293B]">
                       {wicketType === 'stumped'
@@ -757,7 +757,7 @@ export const WicketModal: React.FC<WicketModalProps> = ({
                     aria-label="Fielder or Wicketkeeper"
                     value={fielderId}
                     onChange={(e) => setFielderId(e.target.value)}
-                    className="h-11 flex-1 px-3 text-xs font-semibold text-[#1E293B] bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0095D9]"
+                    className="h-11 w-full sm:flex-1 min-w-0 px-3 text-base sm:text-xs font-semibold text-[#1E293B] bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0095D9]"
                   >
                     {wicketType !== 'stumped' && (
                       <option value="">
@@ -927,7 +927,7 @@ export const WicketModal: React.FC<WicketModalProps> = ({
 
           {/* Section 3: Incoming Batter OR All-Out End-Innings Confirmation */}
           {isAllOutWicket ? (
-            <section className="rounded-xl border border-[#E14B5A]/40 bg-[#FEF2F2] px-4 py-3.5 flex items-start gap-3">
+            <section className="shrink-0 rounded-xl border border-[#E14B5A]/40 bg-[#FEF2F2] px-4 py-3.5 flex items-start gap-3">
               <div className="w-9 h-9 rounded-lg bg-[#E14B5A] text-white flex items-center justify-center shrink-0">
                 <Flag className="w-4 h-4" />
               </div>
@@ -944,7 +944,7 @@ export const WicketModal: React.FC<WicketModalProps> = ({
               </div>
             </section>
           ) : (
-            <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+            <section className="shrink-0 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
               <div className="px-4 py-2.5 bg-[#ECEFF3] border-b border-[#E2E8F0] flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569]">
                   Incoming Batter
@@ -964,7 +964,7 @@ export const WicketModal: React.FC<WicketModalProps> = ({
                   aria-label="Incoming Batter"
                   value={incomingBatterId}
                   onChange={(e) => setIncomingBatterId(e.target.value)}
-                  className="h-11 w-full px-3 text-xs font-semibold text-[#1E293B] bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0095D9]"
+                  className="h-11 w-full px-3 text-base sm:text-xs font-semibold text-[#1E293B] bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0095D9]"
                 >
                   <option value="">
                     Auto (Next in Batting Order
@@ -1006,7 +1006,7 @@ export const WicketModal: React.FC<WicketModalProps> = ({
                             handleQuickAddSubmit();
                           }
                         }}
-                        className="h-10 flex-1 px-3 text-xs font-medium bg-white border border-[#CBD5E1] rounded-lg text-[#1E293B] focus:outline-none focus:border-[#0095D9]"
+                        className="h-10 w-full sm:flex-1 min-w-0 px-3 text-base sm:text-xs font-medium bg-white border border-[#CBD5E1] rounded-lg text-[#1E293B] focus:outline-none focus:border-[#0095D9]"
                       />
                       <select
                         aria-label="New Player Role"
@@ -1014,7 +1014,7 @@ export const WicketModal: React.FC<WicketModalProps> = ({
                         onChange={(e) =>
                           setQuickAddRole(e.target.value as Player['role'])
                         }
-                        className="h-10 px-2.5 text-xs font-semibold bg-white border border-[#CBD5E1] rounded-lg text-[#1E293B]"
+                        className="h-10 px-2.5 text-base sm:text-xs font-semibold bg-white border border-[#CBD5E1] rounded-lg text-[#1E293B]"
                       >
                         <option value="batter">Batter</option>
                         <option value="all_rounder">All-Rounder</option>
@@ -1038,13 +1038,13 @@ export const WicketModal: React.FC<WicketModalProps> = ({
 
           {/* Validation Errors / Warnings */}
           {!validation.valid && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] flex items-start gap-2 text-xs text-[#991B1B]">
+            <div className="shrink-0 px-3.5 py-2.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] flex items-start gap-2 text-xs text-[#991B1B]">
               <AlertTriangle className="w-4 h-4 text-[#E14B5A] shrink-0 mt-0.5" />
               <span>{validation.errors[0]}</span>
             </div>
           )}
           {validation.valid && validation.warnings.length > 0 && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2 text-[11px] text-amber-900">
+            <div className="shrink-0 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2 text-[11px] text-amber-900">
               <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
               <span>{validation.warnings[0]}</span>
             </div>

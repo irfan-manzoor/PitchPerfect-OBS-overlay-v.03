@@ -99,6 +99,10 @@
   overscroll-behavior: contain;
 }
 
+.modal-scroll.flex-col > * {
+  flex-shrink: 0;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
